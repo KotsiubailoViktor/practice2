@@ -1,1 +1,69 @@
 #!/bin/bash
+
+# Файл, де будуть зберігатися контакти
+DB_FILE="addressbook.db"
+
+# Якщо файлу бази даних немає - створюємо його
+if [ ! -f "$DB_FILE" ]; then
+    touch "$DB_FILE"
+fi
+
+COMMAND=$1
+
+case $COMMAND in
+    new)
+        # Додавання нового запису
+        NAME=$2
+        EMAIL=$3
+        if [ -z "$NAME" ] || [ -z "$EMAIL" ]; then
+            echo "Помилка. Використання: $0 new \"Ім'я\" <email>"
+            exit 1
+        fi
+        echo "$NAME $EMAIL" >> "$DB_FILE"
+        echo "Запис додано."
+        ;;
+    list)
+        # Вивід всього списку
+        if [ ! -s "$DB_FILE" ]; then
+            echo "Адресна книга порожня"
+        else
+            cat "$DB_FILE"
+        fi
+        ;;
+    remove)
+        # Видалення за іменем
+        NAME=$2
+        if [ -z "$NAME" ]; then
+            echo "Помилка. Використання: $0 remove \"Ім'я\""
+            exit 1
+        fi
+        
+        # Перевіряємо, чи є таке ім'я
+        if grep -q "^$NAME " "$DB_FILE"; then
+            # grep -v створює список БЕЗ цього імені і перезаписує файл
+            grep -v "^$NAME " "$DB_FILE" > "$DB_FILE.tmp" && mv "$DB_FILE.tmp" "$DB_FILE"
+            echo "Записи для '$NAME' видалено."
+        else
+            echo "Ім'я '$NAME' не знайдено."
+        fi
+        ;;
+    clear)
+        # Очищення книги
+        > "$DB_FILE"
+        echo "Адресна книга очищена."
+        ;;
+    lookup)
+        # Пошук пошти за іменем
+        NAME=$2
+        if [ -z "$NAME" ]; then
+            echo "Помилка. Використання: $0 lookup \"Ім'я\""
+            exit 1
+        fi
+        # Шукаємо рядки, що починаються з імені
+        grep "^$NAME " "$DB_FILE"
+        ;;
+    *)
+        echo "Доступні команди: new, list, remove, clear, lookup"
+        exit 1
+        ;;
+esac
